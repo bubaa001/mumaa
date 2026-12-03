@@ -38,6 +38,8 @@ export type InvestorView = {
   id: number; name: string; founder: boolean;
   units: number; value: number; share: number;          // share of the account, 0..1
   deposited: number; withdrawn: number; profit: number; profitPct: number | null;
+  cost: number;                                         // what they paid for the stake they still hold
+  live: number; livePct: number | null;                 // profit right now on that stake, ignoring money already taken out
   feesPaid: number; feesEarned: number;
   basis: number; feeDueNow: number;                     // fee if the month were settled at today's price
   events: LedgerEvent[];
@@ -51,7 +53,7 @@ export type Ledger = {
   ignored: FlowRow[];           // marked "not investor money" (newest first), so they can be undone
 };
 
-type Acc = { units: number; basis: number; deposited: number; withdrawn: number; feesPaid: number; feesEarned: number; events: LedgerEvent[] };
+type Acc = { units: number; basis: number; cost: number; deposited: number; withdrawn: number; feesPaid: number; feesEarned: number; events: LedgerEvent[] };
 
 const EPS = 1e-9;
 
@@ -68,7 +70,7 @@ export function buildLedger(p: InvestorPull, fee = FOUNDER_FEE): Ledger {
   const acc = new Map<number, Acc>();
   const get = (id: number) => {
     let a = acc.get(id);
-    if (!a) acc.set(id, (a = { units: 0, basis: 0, deposited: 0, withdrawn: 0, feesPaid: 0, feesEarned: 0, events: [] }));
+    if (!a) acc.set(id, (a = { units: 0, basis: 0, cost: 0, deposited: 0, withdrawn: 0, feesPaid: 0, feesEarned: 0, events: [] }));
     return a;
   };
   for (const i of p.investors) get(i.id);
@@ -78,7 +80,7 @@ export function buildLedger(p: InvestorPull, fee = FOUNDER_FEE): Ledger {
 
   // Founder stake at the start: 1 unit per USC.
   const f0 = get(founder.id);
-  f0.units = seed.amount; f0.basis = seed.amount; f0.deposited = seed.amount; total = seed.amount;
+  f0.units = seed.amount; f0.basis = seed.amount; f0.cost = seed.amount; f0.deposited = seed.amount; total = seed.amount;
   f0.events.push({ at: seed.at, investor: founder.id, kind: "start", amount: seed.amount, units: seed.amount, price: 1 });
 
   const seedT = Date.parse(seed.at);
@@ -123,13 +125,13 @@ export function buildLedger(p: InvestorPull, fee = FOUNDER_FEE): Ledger {
     const a = get(investor);
     if (amount > 0) {
       const u = amount / price;
-      a.units += u; a.basis += amount; a.deposited += amount; total += u;
+      a.units += u; a.basis += amount; a.cost += amount; a.deposited += amount; total += u;
       a.events.push({ at: f.at, investor, kind: "deposit", amount, units: u, price, flow: f.id, split });
     } else {
       const want = -amount / price;
       const u = Math.min(want, a.units);       // can't sell more than they own
       const frac = a.units > EPS ? u / a.units : 0;
-      a.units -= u; a.basis *= 1 - frac; a.withdrawn += -amount; total -= u;
+      a.units -= u; a.basis *= 1 - frac; a.cost *= 1 - frac; a.withdrawn += -amount; total -= u;
       a.events.push({ at: f.at, investor, kind: "withdrawal", amount, units: -u, price, flow: f.id, split });
     }
   };
@@ -162,6 +164,7 @@ export function buildLedger(p: InvestorPull, fee = FOUNDER_FEE): Ledger {
       share: total > EPS ? a.units / total : 0,
       deposited: a.deposited, withdrawn: a.withdrawn, profit,
       profitPct: a.deposited > EPS ? profit / a.deposited : null,
+      cost: a.cost, live: value - a.cost, livePct: a.cost > EPS ? (value - a.cost) / a.cost : null,
       feesPaid: a.feesPaid, feesEarned: a.feesEarned, basis: a.basis,
       feeDueNow: dueNow.get(i.id) ?? 0, events: a.events,
     };
