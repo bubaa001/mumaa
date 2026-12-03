@@ -1,12 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Check, Copy, MessageCircle, Plus, Trash2, Undo2, X } from "lucide-react";
 import { FOUNDER_FEE, type Ledger, type InvestorView, type FlowRow } from "@/lib/investors";
 import { money, signed, when } from "@/lib/trader-view";
 import { Sheet } from "./sheet";
 
-type Resp = { ok: true; ledger: Ledger } | { ok: false; error: string };
+type Resp = { ok: true; ledger: Ledger; tsh?: Rate | null } | { ok: false; error: string };
+type Rate = { rate: number; live: boolean };
+
+/** Today's shillings for one unit of the account currency; null when there is no rate. */
+const TshRate = createContext<Rate | null>(null);
+const tshText = (v: number, r: Rate, sign = false) => {
+  const n = Math.round(Math.abs(v) * r.rate);
+  return `${n === 0 ? "" : v < 0 ? "−" : sign ? "+" : ""}${n.toLocaleString("en-GB")} TSh`;
+};
+/** The same amount in shillings, on its own small line. */
+function Tsh({ v, sign }: { v: number; sign?: boolean }) {
+  const r = useContext(TshRate);
+  return r ? <small className="inv-tsh">≈ {tshText(v, r, sign)}</small> : null;
+}
+
 type Act = (body: Record<string, unknown>) => Promise<boolean>;
 
 const pctText = (v: number | null, digits = 1) =>
@@ -14,8 +28,8 @@ const pctText = (v: number | null, digits = 1) =>
 const tone = (v: number) => (v > 0.0049 ? "pos" : v < -0.0049 ? "neg" : "");
 const LABEL = { start: "Founder stake", deposit: "Deposit", withdrawal: "Withdrawal", fee_paid: "Fee paid", fee_earned: "Fee earned" } as const;
 
-/** Founder-only: who owns what in the shared account, new deposits to assign, and the monthly fee. */
-export function InvestorsView({ mounted }: { mounted: boolean }) {
+/** Who owns what in the shared account, and the monthly fee. Only the founder (canEdit) can change anything. */
+export function InvestorsView({ mounted, canEdit }: { mounted: boolean; canEdit: boolean }) {
   const [resp, setResp] = useState<Resp | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -56,13 +70,15 @@ export function InvestorsView({ mounted }: { mounted: boolean }) {
     );
   }
   const l = resp.ledger;
+  const rate = resp.tsh ?? null;
   const ccy = l.currency;
 
+  if (!l.started && !canEdit) return <p className="trade-muted">Investor tracking has not started yet.</p>;
   if (!l.started) {
     return (
       <section className="trade-card" aria-labelledby="inv-start">
         <h2 className="trade-h" id="inv-start">Start investor tracking</h2>
-        <p>The account holds <b>{money(l.equity, ccy)}</b> right now. Starting makes that your founder stake:
+        <p>The account holds <b>{money(l.equity, ccy)}</b>{rate ? ` (≈ ${tshText(l.equity, rate)})` : ""} right now. Starting makes that your founder stake:
           the account is split into units at 1 unit = 1 {ccy || "unit"}, and from then on every deposit or
           withdrawal is picked up from MT5 automatically for you to say whose money it is.</p>
         <p className="trade-muted">Your fee: {FOUNDER_FEE * 100}% of each investor’s new profit, taken on the 1st of every month,
@@ -82,19 +98,21 @@ export function InvestorsView({ mounted }: { mounted: boolean }) {
   const selected = l.investors.find((i) => i.id === open) ?? null;
 
   return (
+    <TshRate.Provider value={rate}>
     <div className="inv" data-busy={busy} aria-busy={busy}>
       <span className="inv-progress" aria-hidden="true" />
-      {l.unassigned.length > 0 && <Unassigned key={l.unassigned[0].id} l={l} busy={busy} act={act} mounted={mounted} />}
+      {l.unassigned.length > 0 && !canEdit && <p className="trade-muted">A recent deposit or withdrawal is still being sorted, so these numbers are slightly off.</p>}
+      {canEdit && l.unassigned.length > 0 && <Unassigned key={l.unassigned[0].id} l={l} busy={busy} act={act} mounted={mounted} />}
       {err && <p className="trade-block" role="alert">{err}</p>}
 
       <section className="trade-card" aria-labelledby="inv-sum">
         <h2 className="trade-h" id="inv-sum">The pool</h2>
         <dl className="rules">
-          <div><dt>Account value</dt><dd><Count value={l.equity} fmt={(v) => money(v, ccy)} /></dd></div>
-          <div><dt>Unit price</dt><dd>{l.price.toFixed(4)} <span className={tone(l.price - 1)}>({pctText(l.priceChange)} since start)</span></dd></div>
-          <div><dt>Your stake</dt><dd><Count value={founder?.value ?? 0} fmt={(v) => money(v, ccy)} /> · {((founder?.share ?? 0) * 100).toFixed(1)}% of the account</dd></div>
-          <div><dt>Your fees earned</dt><dd className={tone(feesEarned)}>{money(feesEarned, ccy)}</dd></div>
-          <div><dt>Fee building up this month</dt><dd>{money(feeAccruing, ccy)} <span className="trade-muted">(taken on the 1st)</span></dd></div>
+          <div><dt>Account value</dt><dd><Count value={l.equity} fmt={(v) => money(v, ccy)} /><Tsh v={l.equity} /></dd></div>
+          <div><dt>Unit price</dt><dd>{l.price.toFixed(4)} <span className={tone(l.price - 1)}>({pctText(l.priceChange)} since start)</span><Tsh v={l.price} /></dd></div>
+          <div><dt>{canEdit ? "Your stake" : `${founder?.name ?? "Founder"}’s stake`}</dt><dd><Count value={founder?.value ?? 0} fmt={(v) => money(v, ccy)} /> · {((founder?.share ?? 0) * 100).toFixed(1)}% of the account<Tsh v={founder?.value ?? 0} /></dd></div>
+          <div><dt>{canEdit ? "Your fees earned" : "Founder fees earned"}</dt><dd className={tone(feesEarned)}>{money(feesEarned, ccy)}<Tsh v={feesEarned} /></dd></div>
+          <div><dt>Fee building up this month</dt><dd>{money(feeAccruing, ccy)} <span className="trade-muted">(taken on the 1st)</span><Tsh v={feeAccruing} /></dd></div>
           <div><dt>Tracking since</dt><dd>{l.startedAt ? when(l.startedAt, mounted) : "—"}</dd></div>
         </dl>
         {l.missingNav.length > 0 && <p className="trade-block">{l.missingNav.length} deposit(s) had no account reading at that moment and are not counted yet.</p>}
@@ -103,23 +121,27 @@ export function InvestorsView({ mounted }: { mounted: boolean }) {
       <section className="trade-card" aria-labelledby="inv-list">
         <div className="trade-card-top">
           <h2 className="trade-h" id="inv-list">Investors</h2>
-          <AddInvestor busy={busy} onAdd={(name) => act({ action: "add", name })} />
+          {canEdit && <AddInvestor busy={busy} onAdd={(name) => act({ action: "add", name })} />}
         </div>
         <ul className="inv-list">{l.investors.map((i, n) => <Row key={i.id} i={i} ccy={ccy} n={n} onOpen={() => setOpen(i.id)} />)}</ul>
-        <p className="trade-muted">Tap a person for their statement, to rename or remove them, or to undo a deposit.
+        <p className="trade-muted">{canEdit ? "Tap a person for their statement, to rename or remove them, or to undo a deposit." : "Tap a person for their statement."}{" "}
           Profit is after fees. Fee: {FOUNDER_FEE * 100}% of new profit above each investor’s previous best, settled on the 1st of each month.</p>
+        {rate && <p className="trade-muted">Shillings are approximate, at {rate.live ? "today’s" : "a saved"} rate: 100 {ccy} ≈ {tshText(100, rate)}.
+          Older deposits and withdrawals use this rate too, so they may differ from what was really sent or received.
+          {rate.live && <> <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates by Exchange Rate API</a></>}</p>}
       </section>
 
       <section className="trade-card" aria-labelledby="inv-hist">
         <h2 className="trade-h" id="inv-hist">History</h2>
-        <History l={l} ccy={ccy} mounted={mounted} busy={busy} act={act} />
+        <History l={l} ccy={ccy} mounted={mounted} busy={busy} act={act} canEdit={canEdit} />
       </section>
 
       <Sheet open={!!selected} onClose={() => setOpen(null)} eyebrow={selected?.founder ? "Founder" : "Investor"}
         title={selected?.name ?? ""}>
-        {selected && <Statement key={selected.id} i={selected} l={l} mounted={mounted} busy={busy} act={act} onRemoved={() => setOpen(null)} />}
+        {selected && <Statement key={selected.id} i={selected} l={l} mounted={mounted} busy={busy} act={act} canEdit={canEdit} onRemoved={() => setOpen(null)} />}
       </Sheet>
     </div>
+    </TshRate.Provider>
   );
 }
 
@@ -141,15 +163,17 @@ function Row({ i, ccy, n, onOpen }: { i: InvestorView; ccy: string; n: number; o
         </span>
         <span className="inv-who">
           <span className="inv-name">{i.name}{i.founder && <span className="inv-tag">founder</span>}</span>
-          <span className="inv-sub">put in {money(net, ccy)} · {(i.share * 100).toFixed(1)}% of pool
+          <span className="inv-sub">{net < 0 ? "took out" : "put in"} {money(Math.abs(net), ccy)} · {(i.share * 100).toFixed(1)}% of pool
             {i.founder ? (i.feesEarned ? ` · fees +${money(i.feesEarned)}` : "") : (i.feesPaid ? ` · fees ${money(i.feesPaid)}` : "")}</span>
+          <Tsh v={Math.abs(net)} />
         </span>
         <span className="inv-now">
-          <span className="inv-value"><Count value={i.value} fmt={(v) => money(v)} /> <small>{ccy}</small></span>
+          <span className="inv-value"><Count value={i.value} fmt={(v) => money(v)} /> <small>{ccy}</small><Tsh v={i.value} /></span>
           <span className={`inv-change inv-${dir}`}>
             {dir === "up" ? "▲" : dir === "down" ? "▼" : "•"} {Math.abs(pct * 100).toFixed(2)}%
             <span className="inv-abs"> ({signed(i.profit)})</span>
           </span>
+          <span className={`inv-${dir}`}><Tsh v={i.profit} sign /></span>
         </span>
       </button>
     </li>
@@ -176,7 +200,7 @@ function Unassigned({ l, busy, act, mounted }: { l: Ledger; busy: boolean; mount
   return (
     <section className="trade-card inv-alert" aria-labelledby="inv-new">
       <h2 className="trade-h" id="inv-new">{dep ? "New deposit" : "New withdrawal"}: whose money?</h2>
-      <p><b className={dep ? "pos" : "neg"}>{signed(f.amount)} {l.currency}</b> on {when(f.at, mounted)}
+      <p><b className={dep ? "pos" : "neg"}>{signed(f.amount)} {l.currency}</b><Tsh v={f.amount} sign /> on {when(f.at, mounted)}
         {l.unassigned.length > 1 && <span className="trade-muted"> · {l.unassigned.length - 1} more after this one</span>}</p>
       <p className="trade-muted">Until it is assigned, the numbers below treat it as nobody’s, so they are slightly off.</p>
 
@@ -225,6 +249,7 @@ function SplitForm({ f, l, busy, act }: { f: FlowRow; l: Ledger; busy: boolean; 
           </select>
           <input className="field-input" inputMode="decimal" placeholder={`Amount (${l.currency})`} value={r.amount}
             onChange={(e) => set(k, { amount: e.target.value })} aria-label={`Amount for person ${k + 1}`} />
+          {num(r.amount) > 0 && <Tsh v={num(r.amount)} />}
           {rows.length > 2 && <button type="button" className="icon-btn" aria-label="Remove this person" onClick={() => setRows(rows.filter((_, j) => j !== k))}><X aria-hidden="true" /></button>}
         </div>
       ))}
@@ -244,10 +269,12 @@ function SplitForm({ f, l, busy, act }: { f: FlowRow; l: Ledger; busy: boolean; 
 }
 
 /** One person: what they own, what happened, and the tools to manage them. */
-function Statement({ i, l, mounted, busy, act, onRemoved }: {
-  i: InvestorView; l: Ledger; mounted: boolean; busy: boolean; act: Act; onRemoved: () => void;
+function Statement({ i, l, mounted, busy, act, canEdit, onRemoved }: {
+  i: InvestorView; l: Ledger; mounted: boolean; busy: boolean; act: Act; canEdit: boolean; onRemoved: () => void;
 }) {
   const ccy = l.currency;
+  const rate = useContext(TshRate);
+  const inTsh = (v: number, sign = false) => (rate ? ` (≈ ${tshText(v, rate, sign)})` : "");
   const [name, setName] = useState(i.name);
   const [copied, setCopied] = useState(false);
   const net = i.deposited - i.withdrawn;
@@ -259,10 +286,10 @@ function Statement({ i, l, mounted, busy, act, onRemoved }: {
     `Mumaa Trading: statement for ${i.name}`,
     `As of ${day(new Date().toISOString())}`,
     ``,
-    `Put in: ${money(i.deposited, ccy)}${i.withdrawn ? ` · taken out: ${money(i.withdrawn, ccy)}` : ""}`,
-    `Worth now: ${money(i.value, ccy)}`,
-    `Profit after fees: ${signed(i.profit)} ${ccy} (${pctText(i.profitPct, 2)})`,
-    i.founder ? `Fees earned: ${money(i.feesEarned, ccy)}` : `Fees paid so far: ${money(i.feesPaid, ccy)}`,
+    `Put in: ${money(i.deposited, ccy)}${inTsh(i.deposited)}${i.withdrawn ? ` · taken out: ${money(i.withdrawn, ccy)}${inTsh(i.withdrawn)}` : ""}`,
+    `Worth now: ${money(i.value, ccy)}${inTsh(i.value)}`,
+    `Profit after fees: ${signed(i.profit)} ${ccy}${inTsh(i.profit, true)} (${pctText(i.profitPct, 2)})`,
+    i.founder ? `Fees earned: ${money(i.feesEarned, ccy)}${inTsh(i.feesEarned)}` : `Fees paid so far: ${money(i.feesPaid, ccy)}${inTsh(i.feesPaid)}`,
     `Share of the account: ${(i.share * 100).toFixed(1)}%`,
     ``,
     `Trading carries risk; the value can go down as well as up.`,
@@ -281,16 +308,16 @@ function Statement({ i, l, mounted, busy, act, onRemoved }: {
   return (
     <div className="inv-st">
       <dl className="inv-st-stats">
-        <div><dt>Worth now</dt><dd>{money(i.value, ccy)}</dd></div>
-        <div><dt>Profit after fees</dt><dd className={tone(i.profit)}>{signed(i.profit)} <small>({pctText(i.profitPct, 2)})</small></dd></div>
-        <div><dt>Put in (net)</dt><dd>{money(net, ccy)}</dd></div>
+        <div><dt>Worth now</dt><dd>{money(i.value, ccy)}<Tsh v={i.value} /></dd></div>
+        <div><dt>Profit after fees</dt><dd className={tone(i.profit)}>{signed(i.profit)} <small>({pctText(i.profitPct, 2)})</small><Tsh v={i.profit} sign /></dd></div>
+        <div><dt>{net < 0 ? "Taken out (net)" : "Put in (net)"}</dt><dd>{money(Math.abs(net), ccy)}<Tsh v={Math.abs(net)} /></dd></div>
         <div><dt>Share of pool</dt><dd>{(i.share * 100).toFixed(1)}%</dd></div>
         {i.founder
-          ? <div><dt>Fees earned</dt><dd className={tone(i.feesEarned)}>{money(i.feesEarned, ccy)}</dd></div>
+          ? <div><dt>Fees earned</dt><dd className={tone(i.feesEarned)}>{money(i.feesEarned, ccy)}<Tsh v={i.feesEarned} /></dd></div>
           : <>
-              <div><dt>Fees paid</dt><dd>{money(i.feesPaid, ccy)}</dd></div>
-              <div><dt>Fee building up</dt><dd>{money(i.feeDueNow, ccy)}</dd></div>
-              <div><dt>Previous best (no fee below)</dt><dd>{money(i.basis, ccy)}</dd></div>
+              <div><dt>Fees paid</dt><dd>{money(i.feesPaid, ccy)}<Tsh v={i.feesPaid} /></dd></div>
+              <div><dt>Fee building up</dt><dd>{money(i.feeDueNow, ccy)}<Tsh v={i.feeDueNow} /></dd></div>
+              <div><dt>Previous best (no fee below)</dt><dd>{money(i.basis, ccy)}<Tsh v={i.basis} /></dd></div>
             </>}
       </dl>
 
@@ -306,9 +333,9 @@ function Statement({ i, l, mounted, busy, act, onRemoved }: {
         <ul className="inv-st-events">
           {events.map((e, k) => (
             <li key={k}>
-              <span><b>{LABEL[e.kind]}</b>{e.split && <small> · shared deposit</small>}<small> · {when(e.at, mounted)}</small></span>
-              <span className={tone(e.amount)}>{signed(e.amount)} {ccy}</span>
-              {e.flow !== undefined && (e.kind === "deposit" || e.kind === "withdrawal")
+              <span><b>{LABEL[e.kind]}</b>{e.split && <small> · shared</small>}<small> · {when(e.at, mounted)}</small></span>
+              <span className={tone(e.amount)}>{signed(e.amount)} {ccy}<Tsh v={e.amount} sign /></span>
+              {canEdit && e.flow !== undefined && (e.kind === "deposit" || e.kind === "withdrawal")
                 ? <button type="button" className="desk-link" disabled={busy} onClick={() => undo(e.flow!, e.split)}><Undo2 aria-hidden="true" /> Undo</button>
                 : <span />}
             </li>
@@ -316,6 +343,7 @@ function Statement({ i, l, mounted, busy, act, onRemoved }: {
         </ul>
       )}
 
+      {canEdit && <>
       <h3 className="inv-st-h">Manage</h3>
       <form className="inv-add" onSubmit={(e) => { e.preventDefault(); if (name.trim() && name.trim() !== i.name) act({ action: "rename", investor: i.id, name: name.trim() }); }}>
         <input className="field-input" value={name} maxLength={60} aria-label="Name" onChange={(e) => setName(e.target.value)} />
@@ -329,11 +357,12 @@ function Statement({ i, l, mounted, busy, act, onRemoved }: {
               <Trash2 aria-hidden="true" /> Remove {i.name}
             </button>
       )}
+      </>}
     </div>
   );
 }
 
-function History({ l, ccy, mounted, busy, act }: { l: Ledger; ccy: string; mounted: boolean; busy: boolean; act: Act }) {
+function History({ l, ccy, mounted, busy, act, canEdit }: { l: Ledger; ccy: string; mounted: boolean; busy: boolean; act: Act; canEdit: boolean }) {
   const names = new Map(l.investors.map((i) => [i.id, i.name]));
   const rows = l.investors.flatMap((i) => i.events).sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 60);
   const undoIgnored = async (f: FlowRow) => {
@@ -348,7 +377,7 @@ function History({ l, ccy, mounted, busy, act }: { l: Ledger; ccy: string; mount
           <tbody>{rows.map((e, k) => (
             <tr key={k}>
               <td>{when(e.at, mounted)}</td><td>{names.get(e.investor)}</td><td>{LABEL[e.kind]}{e.split && <small>shared</small>}</td>
-              <td className={tone(e.amount)}>{signed(e.amount)} {ccy}</td><td>{e.price.toFixed(4)}</td>
+              <td className={tone(e.amount)}>{signed(e.amount)} {ccy}<Tsh v={e.amount} sign /></td><td>{e.price.toFixed(4)}<Tsh v={e.price} /></td>
             </tr>
           ))}</tbody>
         </table>
@@ -360,8 +389,8 @@ function History({ l, ccy, mounted, busy, act }: { l: Ledger; ccy: string; mount
             {l.ignored.map((f) => (
               <li key={f.id}>
                 <span><b>{f.amount > 0 ? "Deposit" : "Withdrawal"}</b><small> · {when(f.at, mounted)}</small></span>
-                <span className={tone(f.amount)}>{signed(f.amount)} {ccy}</span>
-                <button type="button" className="desk-link" disabled={busy} onClick={() => undoIgnored(f)}><Undo2 aria-hidden="true" /> Undo</button>
+                <span className={tone(f.amount)}>{signed(f.amount)} {ccy}<Tsh v={f.amount} sign /></span>
+                {canEdit && <button type="button" className="desk-link" disabled={busy} onClick={() => undoIgnored(f)}><Undo2 aria-hidden="true" /> Undo</button>}
               </li>
             ))}
           </ul>

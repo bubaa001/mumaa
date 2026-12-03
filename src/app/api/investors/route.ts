@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { cookies } from "next/headers";
 import { readAuthSession } from "@/lib/auth/session";
-import { isFounderEmail } from "@/lib/auth/allowed-email";
+import { isAllowedMumaaEmail, isFounderEmail } from "@/lib/auth/allowed-email";
 import { buildLedger } from "@/lib/investors";
+import { tshRate } from "@/lib/tsh";
 import {
   addInvestor, assignFlow, pullInvestors, removeInvestor, renameInvestor, splitFlow, startInvestors, unassignFlow,
 } from "@/lib/investors-server";
@@ -10,17 +11,27 @@ import {
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
 
-/** Founder only: investor money is private to the account owner. */
+async function viewer() {
+  const session = await readAuthSession((await cookies()).get("mumaa_session")?.value);
+  return session && isAllowedMumaaEmail(session.email) ? session : null;
+}
+
+/** Only the account owner can change anything. */
 async function founder() {
   const session = await readAuthSession((await cookies()).get("mumaa_session")?.value);
   return session && isFounderEmail(session.email) ? session : null;
 }
 
 export async function GET() {
-  if (!(await founder())) return NextResponse.json({ error: "Not available." }, { status: 404 });
+  const me = await viewer();
+  if (!me) return NextResponse.json({ error: "Not available." }, { status: 404 });
   try {
-    const pull = await pullInvestors();
-    return NextResponse.json({ ok: true, ledger: buildLedger(pull) }, { headers: noStore });
+    const ledger = buildLedger(await pullInvestors());
+    if (!isFounderEmail(me.email)) {   // payment references are for the owner only
+      const plain = (f: (typeof ledger.ignored)[number]) => ({ ...f, comment: null, deal_id: null });
+      for (const k of ["unassigned", "missingNav", "ignored"] as const) ledger[k] = ledger[k].map(plain);
+    }
+    return NextResponse.json({ ok: true, ledger, tsh: await tshRate(ledger.currency) }, { headers: noStore });
   } catch (e) {
     return NextResponse.json({ ok: false, error: (e as Error).message }, { headers: noStore });
   }
@@ -72,8 +83,8 @@ export async function POST(request: NextRequest) {
     } else {
       return bad();
     }
-    const pull = await pullInvestors();
-    return NextResponse.json({ ok: true, ledger: buildLedger(pull) }, { headers: noStore });
+    const ledger = buildLedger(await pullInvestors());
+    return NextResponse.json({ ok: true, ledger, tsh: await tshRate(ledger.currency) }, { headers: noStore });
   } catch (e) {
     return NextResponse.json({ ok: false, error: (e as Error).message }, { status: 400, headers: noStore });
   }

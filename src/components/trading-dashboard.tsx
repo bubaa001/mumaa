@@ -127,7 +127,7 @@ export function TradingDashboard({ initial, nav: initialNav, founder = false }: 
 
       <div className="desk-tabs" ref={tabsRef}>
         <div className="desk-tabs-inner" role="tablist" aria-label="Trading desk">
-          {VIEWS.filter((v) => founder || v.id !== "investors").map((v) => {
+          {VIEWS.map((v) => {
             const active = nav.view === v.id;
             return (
               <button key={v.id} type="button" role="tab" aria-selected={active} aria-controls="desk-panel"
@@ -153,7 +153,7 @@ export function TradingDashboard({ initial, nav: initialNav, founder = false }: 
         )}
         {nav.view === "rules" && <RulesView s={s} />}
         {/* client-only: rendered after mount so it never hydrates over server HTML (it stuck on "Loading" when opened by link) */}
-        {nav.view === "investors" && founder && (now !== null ? <InvestorsView mounted /> : <InvestorsSkeleton />)}
+        {nav.view === "investors" && (now !== null ? <InvestorsView mounted canEdit={founder} /> : <InvestorsSkeleton />)}
       </ViewFade>
     </DeskContext.Provider>
   );
