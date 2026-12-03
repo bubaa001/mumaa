@@ -44,7 +44,7 @@ export function InvestorsView({ mounted, canEdit }: { mounted: boolean; canEdit:
 
   useEffect(() => {
     load();
-    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 30_000);
+    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 10_000);
     return () => clearInterval(t);
   }, [load]);
 
@@ -125,7 +125,7 @@ export function InvestorsView({ mounted, canEdit }: { mounted: boolean; canEdit:
         </div>
         <ul className="inv-list">{l.investors.map((i, n) => <Row key={i.id} i={i} ccy={ccy} n={n} onOpen={() => setOpen(i.id)} />)}</ul>
         <p className="trade-muted">{canEdit ? "Tap a person for their statement, to rename or remove them, or to undo a deposit." : "Tap a person for their statement."}{" "}
-          Profit is after fees. Fee: {FOUNDER_FEE * 100}% of new profit above each investor’s previous best, settled on the 1st of each month.</p>
+          Profit is live: what each stake is worth now against the money still in it. Money already taken out is not counted. Fee: {FOUNDER_FEE * 100}% of new profit above each investor’s previous best, settled on the 1st of each month.</p>
         {rate && <p className="trade-muted">Shillings are approximate, at {rate.live ? "today’s" : "a saved"} rate: 100 {ccy} ≈ {tshText(100, rate)}.
           Older deposits and withdrawals use this rate too, so they may differ from what was really sent or received.
           {rate.live && <> <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer">Rates by Exchange Rate API</a></>}</p>}
@@ -149,11 +149,10 @@ const HUES = [18, 42, 152, 200, 262, 320, 6, 96];
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "?";
 const hueOf = (name: string) => HUES[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % HUES.length];
 
-/** One investor, ticker style: who, what they put in · what it is worth now, up or down since joining. */
+/** One investor, ticker style: who, what they put in · what it is worth now, up or down right now on the money still in. */
 function Row({ i, ccy, n, onOpen }: { i: InvestorView; ccy: string; n: number; onOpen: () => void }) {
-  const pct = i.profitPct ?? 0;
+  const pct = i.livePct ?? 0;
   const dir = pct > 0.00005 ? "up" : pct < -0.00005 ? "down" : "flat";
-  const net = i.deposited - i.withdrawn;
   return (
     <li style={{ ["--i" as string]: n }}>
       <button type="button" className="inv-row" onClick={onOpen} aria-label={`${i.name}: open statement`}>
@@ -163,17 +162,17 @@ function Row({ i, ccy, n, onOpen }: { i: InvestorView; ccy: string; n: number; o
         </span>
         <span className="inv-who">
           <span className="inv-name">{i.name}{i.founder && <span className="inv-tag">founder</span>}</span>
-          <span className="inv-sub">{net < 0 ? "took out" : "put in"} {money(Math.abs(net), ccy)} · {(i.share * 100).toFixed(1)}% of pool
+          <span className="inv-sub">{money(i.cost, ccy)} still in · {(i.share * 100).toFixed(1)}% of pool
             {i.founder ? (i.feesEarned ? ` · fees +${money(i.feesEarned)}` : "") : (i.feesPaid ? ` · fees ${money(i.feesPaid)}` : "")}</span>
-          <Tsh v={Math.abs(net)} />
+          <Tsh v={i.cost} />
         </span>
         <span className="inv-now">
           <span className="inv-value"><Count value={i.value} fmt={(v) => money(v)} /> <small>{ccy}</small><Tsh v={i.value} /></span>
           <span className={`inv-change inv-${dir}`}>
             {dir === "up" ? "▲" : dir === "down" ? "▼" : "•"} {Math.abs(pct * 100).toFixed(2)}%
-            <span className="inv-abs"> ({signed(i.profit)})</span>
+            <span className="inv-abs"> ({signed(i.live)})</span>
           </span>
-          <span className={`inv-${dir}`}><Tsh v={i.profit} sign /></span>
+          <span className={`inv-${dir}`}><Tsh v={i.live} sign /></span>
         </span>
       </button>
     </li>
@@ -288,7 +287,7 @@ function Statement({ i, l, mounted, busy, act, canEdit, onRemoved }: {
     ``,
     `Put in: ${money(i.deposited, ccy)}${inTsh(i.deposited)}${i.withdrawn ? ` · taken out: ${money(i.withdrawn, ccy)}${inTsh(i.withdrawn)}` : ""}`,
     `Worth now: ${money(i.value, ccy)}${inTsh(i.value)}`,
-    `Profit after fees: ${signed(i.profit)} ${ccy}${inTsh(i.profit, true)} (${pctText(i.profitPct, 2)})`,
+    `Profit right now: ${signed(i.live)} ${ccy}${inTsh(i.live, true)} (${pctText(i.livePct, 2)}) on ${money(i.cost, ccy)} still in`,
     i.founder ? `Fees earned: ${money(i.feesEarned, ccy)}${inTsh(i.feesEarned)}` : `Fees paid so far: ${money(i.feesPaid, ccy)}${inTsh(i.feesPaid)}`,
     `Share of the account: ${(i.share * 100).toFixed(1)}%`,
     ``,
@@ -309,7 +308,8 @@ function Statement({ i, l, mounted, busy, act, canEdit, onRemoved }: {
     <div className="inv-st">
       <dl className="inv-st-stats">
         <div><dt>Worth now</dt><dd>{money(i.value, ccy)}<Tsh v={i.value} /></dd></div>
-        <div><dt>Profit after fees</dt><dd className={tone(i.profit)}>{signed(i.profit)} <small>({pctText(i.profitPct, 2)})</small><Tsh v={i.profit} sign /></dd></div>
+        <div><dt>Profit right now</dt><dd className={tone(i.live)}>{signed(i.live)} <small>({pctText(i.livePct, 2)})</small><Tsh v={i.live} sign /></dd></div>
+        <div><dt>Money still in</dt><dd>{money(i.cost, ccy)}<Tsh v={i.cost} /></dd></div>
         <div><dt>{net < 0 ? "Taken out (net)" : "Put in (net)"}</dt><dd>{money(Math.abs(net), ccy)}<Tsh v={Math.abs(net)} /></dd></div>
         <div><dt>Share of pool</dt><dd>{(i.share * 100).toFixed(1)}%</dd></div>
         {i.founder

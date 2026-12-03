@@ -109,3 +109,17 @@ test("a split with no parts yet is skipped, not counted for anyone", () => {
   const l = buildLedger({ investors: inv, flows, marks: [startMark], equity: 2300, currency: "USC", updated_at: null });
   close(view(l, 1).value, 2300, "unowned money sits with the owners");
 });
+
+test("live profit counts only the money still in, not what was withdrawn", () => {
+  const l = buildLedger({
+    investors: [{ id: 1, name: "F", is_founder: true, created_at: "2026-01-01" }],
+    flows: [
+      { id: 1, deal_id: null, at: "2026-01-01T00:00:00Z", amount: 100, nav_before: null, kind: "seed", status: "assigned", investor_id: 1, comment: null },
+      { id: 2, deal_id: 2, at: "2026-01-02T00:00:00Z", amount: -150, nav_before: 300, kind: "withdrawal", status: "assigned", investor_id: 1, comment: null },
+    ],
+    marks: [], equity: 20, currency: "USC", updated_at: null,
+  });
+  const i = l.investors[0];
+  assert.ok(Math.abs(i.cost - 50) < 1e-9 && Math.abs(i.live + 30) < 1e-9 && Math.abs(i.livePct + 0.6) < 1e-9);
+  assert.ok(Math.abs(i.profit - 70) < 1e-9);
+});
