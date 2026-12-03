@@ -23,7 +23,7 @@ export const VIEWS: { id: DeskView; label: string; short?: string }[] = [
   { id: "trades", label: "Results" },
   { id: "agents", label: "Bots" },
   { id: "rules", label: "News & rules", short: "News" },
-  { id: "investors", label: "Investors" },   // founder only (see TradingDashboard)
+  { id: "investors", label: "Investors" },   // only the founder can change it
 ];
 export const isView = (v: unknown): v is DeskView => VIEWS.some((x) => x.id === v);
 

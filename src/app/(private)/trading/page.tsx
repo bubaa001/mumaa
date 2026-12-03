@@ -15,7 +15,7 @@ export default async function TradingPage({ searchParams }: { searchParams: Prom
   if (!session) redirect("/login");
   const q = await searchParams;
   const founder = isFounderEmail(session.email);
-  const view = isView(q.view) && (founder || q.view !== "investors") ? q.view : "overview";
+  const view = isView(q.view) ? q.view : "overview";
   const nav = { view, agent: view === "agents" ? q.agent ?? null : null, market: view === "agents" ? q.market ?? null : null };
   return <TradingDashboard initial={await pullTrader()} nav={nav} founder={founder} />;
 }

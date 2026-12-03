@@ -4453,6 +4453,7 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
 .inv-value { font: 600 17px/1.2 var(--font-ui); white-space: nowrap; }
 .inv-value small { font-size: 12px; color: var(--on-night-muted); font-weight: 500; }
 .inv-change { font: 500 13px/1.2 var(--font-ui); white-space: nowrap; color: var(--on-night-muted); }
+.inv-tsh { display: block; font: 12px/1.35 var(--font-ui); opacity: 0.75; white-space: nowrap; }
 .inv-up { color: var(--up); }
 .inv-down { color: var(--down); }
 .inv-abs { opacity: 0.75; }
