@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { BookOpen, CalendarDays, Hourglass, Lightbulb, Lock, MapPin, Pencil, Plus } from "lucide-react";
+import { BookOpen, CalendarDays, HandHeart, Hourglass, Lightbulb, Lock, MapPin, Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { SharedContentType, SharedEntry } from "@/lib/shared-content";
 import { PageHead } from "./mumaa-shell";
@@ -55,6 +55,17 @@ const config: Record<
     bodyLabel: "Tell us a little more",
     placeholder: "A place we should visit",
     icon: Lightbulb,
+  },
+  prayer: {
+    eyebrow: "Prayers",
+    title: <>Words we <em>lift up.</em></>,
+    description: "A quiet place to write what's on your heart and bring it before God.",
+    action: "Write a prayer",
+    empty: "No prayers yet.",
+    emptyHint: "Start with what's on your heart right now.",
+    bodyLabel: "Your prayer",
+    placeholder: "A prayer for us",
+    icon: HandHeart,
   },
   capsule: {
     eyebrow: "Time capsules",

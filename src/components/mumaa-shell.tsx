@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { BookOpen, CalendarDays, ChartCandlestick, Hourglass, House, Images, Lightbulb } from "lucide-react";
+import { BookOpen, ChartCandlestick, HandHeart, Hourglass, House, Images, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -12,7 +12,7 @@ const navigation = [
   { label: "Home", href: "/home", icon: House },
   { label: "Memories", href: "/memories", icon: Images },
   { label: "Diary", href: "/diary", icon: BookOpen },
-  { label: "Events", href: "/events", icon: CalendarDays },
+  { label: "Prayers", href: "/prayers", icon: HandHeart },
   { label: "Ideas", href: "/ideas", icon: Lightbulb },
   { label: "Capsules", href: "/time-capsules", icon: Hourglass },
   { label: "Trading", href: "/trading", icon: ChartCandlestick },

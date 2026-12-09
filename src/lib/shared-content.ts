@@ -1,7 +1,7 @@
 import { del, get, list, put } from "@vercel/blob";
 import { revalidateTag, unstable_cache } from "next/cache";
 
-export type SharedContentType = "diary" | "event" | "idea" | "capsule";
+export type SharedContentType = "diary" | "event" | "idea" | "capsule" | "prayer";
 
 export type SharedEntry = {
   id: string;
