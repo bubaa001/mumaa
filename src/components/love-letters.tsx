@@ -62,14 +62,7 @@ export function LoveLetters({ initial: start, error, currentEmail, currentName }
   const [now, setNow] = useState<number | null>(null);
   const { seen, mark } = useSeen();
   const me = currentEmail.toLowerCase();
-  const received = letters.filter((l) => l.authorEmail !== me);
-  // The letter that takes the stage: the newest one for you that you haven't opened, else the newest for you.
-  const featured = useMemo(
-    () => received.find((l) => seen && !seen.has(l.id) && !isSealed(l, now)) ?? received[0] ?? null,
-    [received, seen, now],
-  );
-  const rest = letters.filter((l) => l.id !== featured?.id);
-  const unread = seen ? received.filter((l) => !seen.has(l.id) && !isSealed(l, now)).length : 0;
+  const unread = seen ? letters.filter((l) => l.authorEmail !== me && !seen.has(l.id) && !isSealed(l, now)).length : 0;
 
   useEffect(() => {
     setNow(Date.now());
@@ -85,61 +78,68 @@ export function LoveLetters({ initial: start, error, currentEmail, currentName }
 
   const open = (l: Letter) => { setReading(l); if (!isSealed(l, now)) mark(l.id); };
 
+  const all = letters.map((l) => {
+    const mine = l.authorEmail === me;
+    const s = isSealed(l, now);
+    const fresh = !mine && !!seen && !seen.has(l.id) && !s;
+    return { ...l, mine, fresh, sealedState: s };
+  });
+
   return (
-    <section className="ll" aria-labelledby="ll-h">
-      <span className="ll-glow" aria-hidden="true" />
-      <motion.div className="ll-top" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ENTER }}>
-        <div className="ll-heading">
-          <span className="ll-eyebrow">Letters{unread > 0 && <b className="ll-new-dot" aria-label={`${unread} new`}>{unread} new</b>}</span>
-          <h2 className="ll-title" id="ll-h">Words for <em>each other.</em></h2>
-        </div>
-        {!error && (
-          <motion.button type="button" className="ll-write" onClick={() => setWriting(true)} whileTap={{ scale: 0.97 }} transition={{ duration: 0.12 }}>
-            <PenLine aria-hidden="true" /> Write a letter
-          </motion.button>
-        )}
-      </motion.div>
-
-      {error ? (
-        <p className="ll-note">{error}</p>
-      ) : featured ? (
-        <Featured letter={featured} now={now} fresh={!!seen && !seen.has(featured.id) && !isSealed(featured, now)} onOpen={() => open(featured)} />
-      ) : (
-        <motion.div className="ll-empty" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ENTER, delay: 0.15 }}>
-          <EnvelopeArt name="" wax="♥" />
-          <p>No letter for you yet. Be the first to write one.</p>
+    <>
+      <section className="ll" aria-labelledby="ll-h">
+        <motion.div className="ll-top" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ENTER }}>
+          <div className="ll-heading">
+            <span className="ll-eyebrow">Letters{unread > 0 && <b className="ll-new-dot" aria-label={`${unread} new`}>{unread} new</b>}</span>
+            <h2 className="ll-title" id="ll-h">Words for <em>each other.</em></h2>
+          </div>
+          {!error && (
+            <motion.button type="button" className="ll-write" onClick={() => setWriting(true)} whileTap={{ scale: 0.97 }} transition={{ duration: 0.12 }}>
+              <PenLine aria-hidden="true" /> Write a letter
+            </motion.button>
+          )}
         </motion.div>
-      )}
 
-      {rest.length > 0 && (
-        <div className="ll-row-wrap">
-          <span className="ll-row-label">All letters</span>
-          <ul className="ll-row">
-            <AnimatePresence initial={false}>
-              {rest.map((l, i) => {
-                const mine = l.authorEmail === me;
-                const sealed = isSealed(l, now);
-                const fresh = !mine && !!seen && !seen.has(l.id) && !sealed;
-                return (
-                  <motion.li key={l.id} layout initial={{ opacity: 0, y: 14, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2, ease: LEAVE } }}
-                    transition={{ ...PAPER, delay: 0.15 + Math.min(i, 6) * 0.05 }}>
-                    <motion.button type="button" className="ll-mini" onClick={() => open(l)} whileHover={{ y: -4 }} whileTap={{ scale: 0.97 }}
-                      transition={{ duration: 0.3, ease: EASE }}
-                      aria-label={`${mine ? `Your letter to ${l.recipient}` : `Letter from ${l.authorName}`}${sealed ? ", still sealed" : ""}${fresh ? ", new" : ""}`}>
-                      <EnvelopeArt name={mine ? l.recipient : l.authorName} wax={initial(l.authorName)} small sealed={sealed} />
-                      <span className="ll-mini-text">
-                        <b>{mine ? `To ${l.recipient}` : `From ${l.authorName}`}{fresh && <i className="ll-new">New</i>}</b>
-                        <small>{now === null ? " " : sealed && l.openAt ? `Opens in ${daysUntil(l.openAt, now)} days` : since(l.createdAt, now)}</small>
-                      </span>
-                    </motion.button>
-                  </motion.li>
-                );
-              })}
-            </AnimatePresence>
-          </ul>
-        </div>
-      )}
+        {error ? (
+          <p className="ll-note">{error}</p>
+        ) : all.length === 0 ? (
+          <div className="ll-shelf">
+            <motion.div className="ll-empty" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: ENTER, delay: 0.15 }}>
+              <EnvelopeArt name="" wax={"♥"} />
+              <p>No letters on the shelf yet. Write the first one.</p>
+            </motion.div>
+            <span className="ll-plank" aria-hidden="true" />
+          </div>
+        ) : (
+          <div className="ll-shelf">
+            <div className="ll-books">
+              <AnimatePresence initial={false}>
+                {all.map((l, i) => (
+                  <motion.button key={l.id} type="button" className={`ll-book${l.fresh ? " is-fresh" : ""}${l.sealedState ? " is-sealed" : ""}`}
+                    onClick={() => open(l)} whileHover={{ y: -8, rotate: -2 }} whileTap={{ scale: 0.96 }}
+                    initial={{ opacity: 0, y: 20, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.85, transition: { duration: 0.2, ease: LEAVE } }}
+                    transition={{ ...PAPER, delay: 0.08 + Math.min(i, 8) * 0.04 }}
+                    aria-label={`${l.mine ? `Your letter to ${l.recipient}` : `Letter from ${l.authorName}`}${l.sealedState ? ", still sealed" : ""}${l.fresh ? ", new" : ""}`}>
+                    <span className="ll-book-spine" aria-hidden="true">
+                      <span className="ll-book-seal">{initial(l.authorName)}</span>
+                    </span>
+                    <span className="ll-book-cover" aria-hidden="true">
+                      <span className="ll-book-name">{l.mine ? l.recipient : l.authorName}</span>
+                      {l.sealedState && <Lock className="ll-book-lock" />}
+                    </span>
+                    <span className="ll-book-info">
+                      <b>{l.mine ? `To ${l.recipient}` : l.authorName}{l.fresh && <i className="ll-new">New</i>}</b>
+                      <small>{now === null ? " " : l.sealedState && l.openAt ? `Opens in ${daysUntil(l.openAt, now)}d` : since(l.createdAt, now)}</small>
+                    </span>
+                  </motion.button>
+                ))}
+              </AnimatePresence>
+            </div>
+            <span className="ll-plank" aria-hidden="true" />
+          </div>
+        )}
+      </section>
 
       <Sheet open={writing} onClose={() => setWriting(false)} eyebrow="A letter" title={<>Write to your <em>love.</em></>}>
         {writing && <Composer name={currentName} onSent={(l) => { setLetters((cur) => [l, ...cur]); setWriting(false); }} />}
@@ -152,33 +152,11 @@ export function LoveLetters({ initial: start, error, currentEmail, currentName }
             onDeleted={() => { setLetters((cur) => cur.filter((l) => l.id !== reading.id)); setReading(null); }} />
         )}
       </Sheet>
-    </section>
+    </>
   );
 }
 
-/* ─── The newest letter, on stage ─────────────────────────────────────── */
-
-function Featured({ letter: l, now, fresh, onOpen }: { letter: Letter; now: number | null; fresh: boolean; onOpen: () => void }) {
-  const sealed = isSealed(l, now);
-  return (
-    <motion.button type="button" className="ll-stage" onClick={onOpen}
-      initial={{ opacity: 0, y: 24, rotate: -1.5 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ ...PAPER, delay: 0.12 }}
-      whileHover="hover" whileTap={{ scale: 0.985 }}
-      aria-label={`${sealed ? "Sealed letter" : "Open the letter"} from ${l.authorName}`}>
-      <motion.span className="ll-stage-env" variants={{ hover: { y: -6, rotate: -0.6 } }} transition={{ duration: 0.4, ease: EASE }}>
-        <EnvelopeArt name={l.recipient} wax={initial(l.authorName)} sealed={sealed} live={fresh} />
-      </motion.span>
-      <span className="ll-stage-text">
-        {fresh && <span className="ll-new">New</span>}
-        <span className="ll-stage-from">From {l.authorName}</span>
-        <span className="ll-stage-when">
-          {now === null ? " " : sealed && l.openAt ? <><Lock aria-hidden="true" /> Sealed · opens {day(l.openAt)}</> : `Arrived ${since(l.createdAt, now)}`}
-        </span>
-        <span className="ll-stage-cta">{sealed ? "See it" : "Open the letter"} →</span>
-      </span>
-    </motion.button>
-  );
-}
+/* --- The newest letter, on stage ----------------------------------------- */
 
 /** A cream envelope with a crisp flap, the name written across it, and a deep red wax seal. */
 function EnvelopeArt({ name, wax, small = false, sealed = false, live = false }: { name: string; wax: string; small?: boolean; sealed?: boolean; live?: boolean }) {
@@ -193,7 +171,7 @@ function EnvelopeArt({ name, wax, small = false, sealed = false, live = false }:
   );
 }
 
-/* ─── Writing ─────────────────────────────────────────────────────────── */
+/* --- Writing ------------------------------------------------------------- */
 
 function Composer({ name, onSent }: { name: string; onSent: (l: Letter) => void }) {
   const [to, setTo] = useState("");
@@ -247,7 +225,7 @@ function Composer({ name, onSent }: { name: string; onSent: (l: Letter) => void 
           exit={{ scaleY: 0.2, y: -10, opacity: 0, transition: { duration: 0.42, ease: LEAVE } }} style={{ transformOrigin: "50% 0%" }}>
           <motion.div className="ll-paper" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ ...PAPER, delay: 0.1 }}>
             <span className="ll-monogram" aria-hidden="true">{initial(name)}<i>&amp;</i>{to ? initial(to) : "·"}</span>
-            <p className="ll-date">{today || " "}</p>
+            <p className="ll-date">{today || " "}</p>
             <label className="ll-to">
               <span>My dearest</span>
               <input value={to} onChange={(e) => setTo(e.target.value)} placeholder="their name" maxLength={80} aria-label="Who the letter is for" required autoFocus />
@@ -344,14 +322,14 @@ function SendScene({ letter, name, onDone }: { letter: Letter; name: string; onD
           <span className="ll-e3-drip" style={{ opacity: 0 }} />
           <span className="ll-e3-ring" />
           <span className="ll-seal ll-e3-seal" style={{ opacity: 0 }}>{initial(name)}</span>
-        {[0, 1, 2, 3, 4].map((i) => <span key={i} className="ll-e3-heart" style={{ left: `${30 + i * 10}%` }}>♥</span>)}
+        {[0, 1, 2, 3, 4].map((i) => <span key={i} className="ll-e3-heart" style={{ left: `${30 + i * 10}%` }}>{"♥"}</span>)}
         </span>
       </div>
     </div>
   );
 }
 
-/* ─── Opening and reading ─────────────────────────────────────────────── */
+/* --- Opening and reading ------------------------------------------------- */
 
 function Reading({ letter: l, mine, onDeleted }: { letter: Letter; mine: boolean; onDeleted: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -474,7 +452,7 @@ function OpenScene({ letter, onOpened }: { letter: Letter; onOpened: () => void 
         <span className="ll-seal ll-e3-seal ll-e3-half is-l">{initial(letter.authorName)}</span>
         <span className="ll-seal ll-e3-seal ll-e3-half is-r">{initial(letter.authorName)}</span>
         <span className="ll-e3-crack" style={{ opacity: 0 }} />
-        {[0, 1, 2, 3, 4].map((i) => <span key={i} className="ll-e3-heart" style={{ left: `${30 + i * 10}%` }}>♥</span>)}
+        {[0, 1, 2, 3, 4].map((i) => <span key={i} className="ll-e3-heart" style={{ left: `${30 + i * 10}%` }}>{"♥"}</span>)}
       </div>
       <span className="ll-scene-hint">Tap to open</span>
     </button>

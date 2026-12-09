@@ -2212,7 +2212,7 @@ textarea {
   max-width: 620px;
   max-height: 92svh;
   overflow-y: auto;
-  padding: 28px clamp(20px, 4vw, 40px) 32px;
+  padding: 28px clamp(20px, 4vw, 40px) calc(32px + env(safe-area-inset-bottom, 0px));
   border-radius: var(--r-lg) var(--r-lg) 0 0;
   background: var(--paper);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.5);
@@ -2231,6 +2231,7 @@ textarea {
   gap: 16px;
   margin-bottom: 28px;
 }
+.sheet-head .icon-btn { color: var(--ink); border-color: var(--line); }
 
 .sheet-head h2 {
   margin: 12px 0 0;
@@ -4825,19 +4826,76 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
 .ll-empty .ll-env { width: min(260px, 70%); opacity: 0.55; }
 .ll-empty p { margin: 0; }
 
-/* Every other letter, in a row */
-.ll-row-wrap { margin-top: clamp(26px, 4vw, 38px); padding-top: 18px; border-top: 1px solid var(--night-line); }
-.ll-row-label { font: 11px/1 var(--font-meta); letter-spacing: 0.14em; text-transform: uppercase; color: var(--on-night-muted); }
-.ll-row {
-  display: flex; gap: 14px; margin: 14px calc(clamp(22px, 4vw, 40px) * -1) 0; padding: 4px clamp(22px, 4vw, 40px) 10px;
-  list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+/* Library shelf: letters stand as books on a wooden plank */
+.ll-shelf { position: relative; margin-top: clamp(28px, 5vw, 44px); padding-bottom: 18px; }
+.ll-books {
+  display: flex; gap: 10px; align-items: flex-end;
+  margin: 0 calc(clamp(22px, 4vw, 40px) * -1); padding: 20px clamp(22px, 4vw, 40px) 0;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
 }
-.ll-row::-webkit-scrollbar { display: none; }
-.ll-row > li { flex: none; width: 176px; scroll-snap-align: start; }
-.ll-mini { display: grid; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ll-mini-text { display: grid; gap: 3px; }
-.ll-mini-text b { display: flex; align-items: center; gap: 6px; font: 400 1.15rem/1.1 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ll-mini-text small { font: 11px/1.2 var(--font-meta); color: var(--on-night-muted); }
+.ll-books::-webkit-scrollbar { display: none; }
+.ll-book {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  flex: none; width: 68px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  scroll-snap-align: start; transition: filter 0.3s;
+}
+.ll-book-spine {
+  position: relative; display: grid; place-items: center; width: 100%; height: clamp(110px, 20vw, 150px);
+  border-radius: 4px 2px 2px 4px;
+  background: linear-gradient(135deg, #e8d9c4 0%, #d4c2a8 40%, #c7b494 100%);
+  box-shadow: inset -3px 0 6px rgba(0, 0, 0, 0.15), inset 2px 0 3px rgba(255, 255, 255, 0.2), 0 8px 20px -10px rgba(0, 0, 0, 0.5);
+}
+.ll-book.is-sealed .ll-book-spine { background: linear-gradient(135deg, #d4c0a8 0%, #bda98c 40%, #a89474 100%); }
+.ll-book.is-fresh .ll-book-spine { background: linear-gradient(135deg, #f5e0d0 0%, #e8c8b0 40%, #d9b99c 100%); }
+.ll-book-spine::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+  background: linear-gradient(180deg, rgba(180, 48, 42, 0.7), rgba(140, 30, 24, 0.9));
+  border-radius: 4px 0 0 4px;
+}
+.ll-book-spine::after {
+  content: ""; position: absolute; right: 0; top: 8px; bottom: 8px; width: 1px;
+  background: rgba(0, 0, 0, 0.1);
+}
+.ll-book-seal {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e2675e, #b3271f 55%, #7a140f);
+  color: #ffe6df; font: 400 12px/1 var(--font-display);
+  box-shadow: 0 2px 4px rgba(90, 15, 10, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.2);
+}
+.ll-book-cover {
+  position: absolute; left: 0; top: 0; width: 100%; height: clamp(110px, 20vw, 150px);
+  display: grid; place-items: center; padding: 10px 4px;
+  border-radius: 4px 2px 2px 4px; opacity: 0; pointer-events: none;
+  background: linear-gradient(170deg, #faf3e8, #f0e4d2);
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.2);
+  transform: perspective(300px) rotateY(-15deg); transform-origin: left center;
+  transition: opacity 0.3s, transform 0.3s;
+}
+.ll-book:hover .ll-book-cover, .ll-book:focus-visible .ll-book-cover { opacity: 1; transform: perspective(300px) rotateY(-35deg); }
+.ll-book-name {
+  font: italic 400 11px/1.2 var(--font-display); color: #3a2a21;
+  writing-mode: vertical-rl; text-orientation: mixed; overflow: hidden; text-overflow: ellipsis; max-height: 90%;
+}
+.ll-book-lock { width: 14px; height: 14px; color: #7a6d62; }
+.ll-book-info {
+  display: grid; gap: 2px; justify-items: center; margin-top: 8px; text-align: center; max-width: 100%;
+}
+.ll-book-info b {
+  display: flex; align-items: center; gap: 5px;
+  font: 400 12px/1.2 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+}
+.ll-book-info small { font: 10px/1.2 var(--font-meta); color: var(--on-night-muted); }
+.ll-plank {
+  display: block; height: 14px; margin: 0 -6px;
+  border-radius: 3px 3px 5px 5px;
+  background:
+    linear-gradient(180deg, #a08060 0%, #8c6e50 40%, #7a5c3e 100%);
+  box-shadow: 0 4px 10px -3px rgba(60, 30, 10, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.ll-plank::before {
+  content: ""; display: block; height: 100%; border-radius: inherit;
+  background: repeating-linear-gradient(90deg, transparent, transparent 30px, rgba(0, 0, 0, 0.04) 30px, rgba(0, 0, 0, 0.04) 31px);
+}
 
 /* Envelope art */
 .ll-env {
@@ -4873,8 +4931,8 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
 .ll-env.is-small .ll-env-lock { width: 20px; height: 20px; top: 6px; left: 6px; }
 .ll-env.is-small .ll-env-lock svg { width: 10px; height: 10px; }
 /* Hover: the flap lifts and the seal rises with it; light sweeps across the wax. */
-.ll-stage:hover .ll-env:not(.is-sealed) .ll-env-flap, .ll-mini:hover .ll-env:not(.is-sealed) .ll-env-flap { transform: rotateX(40deg); }
-.ll-stage:hover .ll-env:not(.is-sealed) .ll-seal, .ll-mini:hover .ll-env:not(.is-sealed) .ll-seal { translate: -50% -78%; }
+.ll-stage:hover .ll-env:not(.is-sealed) .ll-env-flap { transform: rotateX(40deg); }
+.ll-stage:hover .ll-env:not(.is-sealed) .ll-seal { translate: -50% -78%; }
 .ll-stage:hover .ll-env { box-shadow: 0 40px 60px -30px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08); }
 /* A new letter's seal glows softly until it is opened. */
 .ll-env.is-live .ll-seal { animation: ll-seal-glow 2.6s ease-in-out infinite; }
@@ -4893,7 +4951,7 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
   content: ""; position: absolute; inset: -40%; transform: translateX(-120%) rotate(25deg);
   background: linear-gradient(90deg, transparent 35%, rgba(255, 235, 228, 0.5) 50%, transparent 65%);
 }
-.ll-stage:hover .ll-seal::after, .ll-mini:hover .ll-seal::after { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1); transform: translateX(120%) rotate(25deg); }
+.ll-stage:hover .ll-seal::after { transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1); transform: translateX(120%) rotate(25deg); }
 .ll-seal-sm { width: 24px; height: 24px; font-size: 12px; box-shadow: none; }
 .ll-seal-sm::before { inset: 3px; }
 
@@ -4982,11 +5040,13 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
   .ll-stage-env { width: min(320px, 100%); }
   .ll-stage-text { justify-items: center; }
   .ll-write { width: 100%; justify-content: center; }
-  .ll-row > li { width: 150px; }
+  .ll-book { width: 58px; }
+  .ll-book-spine { height: 100px; }
+  .ll-book-cover { height: 100px; }
   .ll-send { margin-left: 0; width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ll-stage:hover .ll-env-flap, .ll-mini:hover .ll-env-flap { transform: none !important; }
+  .ll-stage:hover .ll-env-flap { transform: none !important; }
 }
 /* Deleting a letter: a calm inline confirmation instead of a browser pop-up. */
 .ll-delete { display: grid; }
