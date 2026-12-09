@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { createSharedContent, listSharedContent, type SharedContentType } from "@/lib/shared-content";
 import { readAuthSession } from "@/lib/auth/session";
 
-const types: SharedContentType[] = ["diary", "event", "idea", "capsule"];
+const types: SharedContentType[] = ["diary", "event", "idea", "capsule", "prayer"];
 
 async function session() {
   return readAuthSession((await cookies()).get("mumaa_session")?.value);

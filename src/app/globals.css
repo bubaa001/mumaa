@@ -5039,3 +5039,95 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
   .theme-toggle { width: 38px; padding: 0; justify-content: center; }
   .theme-toggle-label { display: none; }
 }
+
+/* ── Prayer Compass ───────────────────────────────────────── */
+
+.prayer-compass-launcher {
+  position: fixed; bottom: 100px; right: 20px; z-index: 90;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 20px 12px 16px; border: none; border-radius: var(--r-pill);
+  background: rgb(220, 184, 123); color: #1a1411;
+  font: 600 14px/1 var(--font-ui); cursor: pointer;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s;
+}
+.prayer-compass-launcher:hover { transform: translateY(-2px); box-shadow: 0 6px 28px rgba(0, 0, 0, 0.24); }
+.prayer-compass-launcher:active { transform: scale(0.97); }
+.prayer-compass-launcher svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.prayer-compass-modal {
+  position: fixed; inset: 0; z-index: 9999;
+  display: grid; place-items: center;
+  background: rgba(11, 35, 64, 0.92); backdrop-filter: blur(12px);
+  animation: prayer-compass-fade-in 0.3s var(--ease-out);
+}
+@keyframes prayer-compass-fade-in { from { opacity: 0; } }
+
+.prayer-compass-modal-content {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 32px 24px 40px; max-width: 360px; width: 100%; text-align: center; color: #f5efe6;
+}
+.prayer-compass-close {
+  align-self: flex-end; border: none; background: none;
+  color: rgba(245, 239, 230, 0.6); font-size: 28px; cursor: pointer; line-height: 1;
+  transition: color 0.2s;
+}
+.prayer-compass-close:hover { color: #f5efe6; }
+.prayer-compass-kicker {
+  margin-top: 4px; font: 600 11px/1 var(--font-meta);
+  letter-spacing: 0.12em; color: rgb(220, 184, 123); text-transform: uppercase;
+}
+.prayer-compass-modal-content h2 {
+  margin: 8px 0 2px; font: 600 28px/1.2 var(--font-display); color: #f5efe6;
+}
+.prayer-compass-subtitle {
+  margin: 0 0 20px; font: 400 13px/1 var(--font-ui); color: rgba(245, 239, 230, 0.5);
+}
+
+.prayer-compass-dial-wrap {
+  position: relative; width: 260px; height: 260px; margin: 0 auto;
+}
+.prayer-compass-pointer {
+  position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  width: 0; height: 0;
+  border-left: 7px solid transparent; border-right: 7px solid transparent;
+  border-top: 14px solid rgb(220, 184, 123);
+  z-index: 2;
+}
+.prayer-compass-dial {
+  width: 100%; height: 100%;
+  transition: transform 0.08s linear;
+}
+.prayer-compass-cardinal {
+  fill: rgba(245, 239, 230, 0.7); font: 600 15px/1 var(--font-ui);
+}
+.prayer-compass-north { fill: rgb(220, 184, 123); font-weight: 700; }
+
+.prayer-compass-reading {
+  display: flex; align-items: baseline; gap: 8px; margin-top: 20px;
+}
+.prayer-compass-reading strong {
+  font: 700 42px/1 var(--font-meta); color: #f5efe6; letter-spacing: -0.02em;
+}
+.prayer-compass-reading span {
+  font: 500 16px/1 var(--font-ui); color: rgba(245, 239, 230, 0.5);
+}
+
+.prayer-compass-status {
+  margin: 12px 0 0; font: 400 12px/1.4 var(--font-ui);
+  color: rgba(245, 239, 230, 0.4); max-width: 260px;
+}
+
+.prayer-compass-calibration {
+  margin-top: 16px; padding: 8px 20px; border: 1px solid rgba(220, 184, 123, 0.4);
+  border-radius: var(--r-pill); background: transparent;
+  font: 500 13px/1 var(--font-ui); color: rgb(220, 184, 123); cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+.prayer-compass-calibration:hover:not(:disabled) { background: rgba(220, 184, 123, 0.12); border-color: rgb(220, 184, 123); }
+.prayer-compass-calibration:disabled { opacity: 0.3; cursor: default; }
+
+@media (max-width: 640px) {
+  .prayer-compass-launcher { bottom: 80px; right: 16px; padding: 10px 16px 10px 12px; font-size: 13px; }
+  .prayer-compass-launcher svg { width: 18px; height: 18px; }
+}
