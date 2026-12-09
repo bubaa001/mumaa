@@ -112,7 +112,7 @@ export function LoveLetters({ initial: start, error, currentEmail, currentName }
           </div>
         ) : (
           <div className="ll-shelf">
-            <div className="ll-books">
+            <div className="ll-books" ref={(el) => { if (el) el.scrollLeft = el.scrollWidth; }}>
               <AnimatePresence initial={false}>
                 {all.map((l, i) => (
                   <motion.button key={l.id} type="button" className={`ll-book${l.fresh ? " is-fresh" : ""}${l.sealedState ? " is-sealed" : ""}`}
