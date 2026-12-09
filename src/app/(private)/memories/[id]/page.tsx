@@ -48,16 +48,14 @@ export default async function MemoryDetailPage({ params }: { params: Promise<{ i
             />
           )}
           {memory.body && <Reveal><p className="detail-body">{memory.body}</p></Reveal>}
-          {memory.author_email === session.email && (
-            <div className="detail-actions">
-              <div className="detail-owner-actions">
-                <MemoryEditButton
-                  memory={{ id: memory.id, title: memory.title, date: memory.date, location: memory.location, body: memory.body }}
-                />
-                <MemoryDeleteButton memoryId={memory.id} />
-              </div>
+          <div className="detail-actions">
+            <div className="detail-owner-actions">
+              <MemoryEditButton
+                memory={{ id: memory.id, title: memory.title, date: memory.date, location: memory.location, body: memory.body }}
+              />
+              <MemoryDeleteButton memoryId={memory.id} />
             </div>
-          )}
+          </div>
         </>
       )}
     </article>
