@@ -182,7 +182,7 @@ export async function updateMemory(
   const memory = await getMemory(id);
   if (!memory) throw new Error("Memory not found.");
   if (memory.is_legacy) throw new Error("The graduation chapter is preserved and cannot be edited.");
-  if (memory.author_email !== authorEmail) throw new Error("Only the person who added this memory can edit it.");
+  // Both partners can edit any memory in this private couple's app.
 
   const updated: Memory = { ...memory, ...patch };
   updated.excerpt = updated.body.slice(0, 180);
@@ -200,7 +200,7 @@ export async function deleteMemory(id: string, authorEmail: string) {
   const memory = await getMemory(id);
   if (!memory) throw new Error("Memory not found.");
   if (memory.is_legacy) throw new Error("The graduation chapter is preserved and cannot be deleted.");
-  if (memory.author_email !== authorEmail) throw new Error("Only the person who added this memory can delete it.");
+  // Both partners can delete any memory in this private couple's app.
 
   await Promise.all([
     del(recordPath(id)),
