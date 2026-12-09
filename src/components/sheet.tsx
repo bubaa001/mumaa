@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ease } from "./motion";
 
@@ -27,20 +27,33 @@ export function Sheet({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // The open/close effect below must depend on `open` alone. Parents pass a
+  // fresh onClose on every render (page re-renders on the minute tick and on
+  // toasts), and a dependency on it made the effect re-run mid-compose:
+  // cleanup called history.back(), which fired a popstate the new listener
+  // read as a back button press, closing the sheet and unmounting the form.
+  // That is what wiped drafts while they were being written.
+  const onCloseRef = useRef(onClose);
+  const openRef = useRef(open);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    openRef.current = open;
+  }, [onClose, open]);
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
+    const close = () => onCloseRef.current();
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
 
     // Push a history entry so the phone back button closes the sheet
-    // instead of navigating away (which loses unsaved content).
-    history.pushState({ sheet: true }, "");
+    // instead of navigating away (which loses unsaved content). Reuse an
+    // entry we already own so a development re-mount cannot stack them.
+    if (history.state?.sheet !== true) history.pushState({ sheet: true }, "");
     const onBack = (event: PopStateEvent) => {
-      if (event.state?.sheet === undefined) {
-        onClose();
-      }
+      if (event.state?.sheet !== true) close();
     };
     window.addEventListener("popstate", onBack);
 
@@ -48,10 +61,16 @@ export function Sheet({
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("popstate", onBack);
-      // Pop the entry we pushed if the sheet closes by other means (X button, backdrop tap).
-      if (history.state?.sheet) history.back();
+      // Drop the entry we pushed if the sheet closes by other means (X button,
+      // backdrop tap, Escape). Deferred a microtask so React Strict Mode's
+      // development re-mount, which cleans up and re-runs one commit later,
+      // does not fire a needless history.back() that closes the sheet.
+      queueMicrotask(() => {
+        if (openRef.current) return;
+        if (history.state?.sheet === true) history.back();
+      });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   const content = (
     <AnimatePresence>
