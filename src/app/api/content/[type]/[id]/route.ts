@@ -8,7 +8,7 @@ import {
 } from "@/lib/shared-content";
 import { readAuthSession } from "@/lib/auth/session";
 
-const types = ["diary", "event", "idea", "capsule"];
+const types = ["diary", "event", "idea", "capsule", "prayer"];
 
 function statusFor(message: string) {
   if (message.includes("Only") || message.includes("sealed")) return 403;
