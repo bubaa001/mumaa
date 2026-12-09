@@ -33,9 +33,23 @@ export function Sheet({
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
+
+    // Push a history entry so the phone back button closes the sheet
+    // instead of navigating away (which loses unsaved content).
+    history.pushState({ sheet: true }, "");
+    const onBack = (event: PopStateEvent) => {
+      if (event.state?.sheet === undefined) {
+        onClose();
+      }
+    };
+    window.addEventListener("popstate", onBack);
+
     return () => {
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("popstate", onBack);
+      // Pop the entry we pushed if the sheet closes by other means (X button, backdrop tap).
+      if (history.state?.sheet) history.back();
     };
   }, [open, onClose]);
 
