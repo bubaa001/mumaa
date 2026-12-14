@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { PRE_LOCK_SCRIPT } from "@/lib/lock-state";
 import "./globals.css";
 
 const serif = Instrument_Serif({
@@ -46,6 +47,7 @@ export default function RootLayout({
     <html lang="en" className={`${serif.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: PRE_LOCK_SCRIPT }} />
       </head>
       <body>{children}</body>
     </html>

@@ -37,7 +37,7 @@ export async function checkPin(pin: string, stored: string) {
   return want.length === got.length && timingSafeEqual(want, got);
 }
 
-async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const token = process.env.TRADER_READ_TOKEN;

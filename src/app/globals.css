@@ -5528,3 +5528,17 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
 .pin-forgot-in p { margin: 0; }
 .pin-forgot-in div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
 .pin-forgot-in .btn { min-height: 40px; padding: 0 18px; font-size: 14px; }
+
+/* Nothing private shows while locked, or before the lock has checked on a fresh open, including
+   in the phone's app switcher. The page stays in place underneath (just not drawn). */
+:root.pre-lock .app > :not(.pin-cover),
+:root.is-locked .app > :not(.pin-cover) { visibility: hidden; }
+
+/* Fingerprint / Face ID */
+.pin-key.bio { color: var(--cherry); background: transparent; border-color: transparent; box-shadow: none; }
+.pin-key.bio svg { width: 30px; height: 30px; }
+.pin-dots.gone { display: none; }
+.pin-offer { display: grid; justify-items: center; gap: 14px; margin-top: 6px; }
+.pin-offer-icon { display: grid; place-items: center; width: 92px; height: 92px; margin-bottom: 8px; border-radius: 50%; background: var(--cherry-soft); color: var(--cherry); }
+.pin-offer-icon svg { width: 46px; height: 46px; stroke-width: 1.5; }
+.pin-offer .btn { min-width: 220px; }
