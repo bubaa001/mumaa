@@ -5397,12 +5397,53 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
   .gl-head-side { width: 100%; }
 }
 
-/* Eight sections in the phone tab bar. */
-.tabbar { grid-template-columns: repeat(8, 1fr); }
-@media (max-width: 420px) {
-  .tabbar { inset-inline: 8px; padding: 5px; }
-  .tabbar a { font-size: 9.5px; letter-spacing: -0.01em; }
-  .tabbar svg { width: 18px; height: 18px; }
+/* Four places in the phone tab bar: Home, Us, Grow, Trading. */
+.tabbar { grid-template-columns: repeat(4, 1fr); left: 50%; right: auto; width: min(420px, calc(100% - 24px)); transform: translateX(-50%); }
+.tabbar a { padding: 9px 4px 7px; font-size: 11px; }
+.tabbar svg { width: 20px; height: 20px; }
+
+/* The sections inside a group (Us: Memories, Diary, Capsules · Grow: Goals, Prayers, Ideas). */
+.subnav {
+  position: sticky; top: 68px; z-index: 35;
+  background: var(--glass);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
+}
+.subnav-inner {
+  display: flex; align-items: center; gap: 16px;
+  max-width: var(--max); margin: 0 auto; padding: 10px var(--gutter);
+}
+.subnav-group { display: none; align-items: baseline; gap: 10px; white-space: nowrap; }
+.subnav-group b { font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 22px; line-height: 1; }
+.subnav-group span { font-family: var(--font-meta); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.subnav-items {
+  display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+}
+.subnav-items::-webkit-scrollbar { display: none; }
+.subnav-items a {
+  position: relative; display: inline-flex; align-items: center; gap: 7px; flex-shrink: 0;
+  min-height: 36px; padding: 0 14px; border-radius: var(--r-pill);
+  font-size: 13.5px; font-weight: 500; color: var(--muted); transition: color 0.2s;
+}
+.subnav-items a:hover { color: var(--ink); }
+.subnav-items a[aria-current="page"] { color: var(--paper); }
+.subnav-items a > svg, .subnav-items a > span:not(.subnav-pill) { position: relative; z-index: 1; }
+.subnav-items a > svg { width: 16px; height: 16px; }
+.subnav-pill { position: absolute; inset: 0; border-radius: var(--r-pill); background: var(--ink); }
+.subnav-long { display: none; }
+@media (max-width: 759px) {
+  .subnav-items { display: grid; grid-template-columns: repeat(3, 1fr); margin-inline: 0; padding-inline: 0; width: 100%; }
+  .subnav-items a { justify-content: center; padding: 0 8px; }
+}
+@media (min-width: 760px) {
+  .subnav-long { display: inline; }
+  .subnav-short { display: none; }
+  .subnav-group { display: inline-flex; }
+  .subnav-items { margin-inline: 0; padding-inline: 0; margin-left: auto; }
+}
+@media (display-mode: standalone) {
+  .subnav { top: calc(68px + env(safe-area-inset-top)); }
 }
 
 /* "Install app" in the header, only shown where the browser offers it. */
@@ -5416,3 +5457,74 @@ button.inv-row:focus-visible { outline: 2px solid var(--on-night); outline-offse
 @media (display-mode: standalone) {
   .app-header { padding-top: env(safe-area-inset-top); }
 }
+
+/* ── App PIN lock ─────────────────────────────────────────── */
+
+.pin {
+  min-height: 100dvh; display: grid; place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  background:
+    radial-gradient(60% 45% at 50% 0%, color-mix(in srgb, var(--cherry-soft) 70%, transparent), transparent 70%),
+    var(--paper);
+}
+.pin-cover { position: fixed; inset: 0; z-index: 300; overflow-y: auto; }
+.pin-overlay { min-height: 100%; }
+:root.is-locked body { overflow: hidden; }
+
+.pin-card { display: grid; justify-items: center; width: min(100%, 340px); text-align: center; }
+.pin-mark {
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 14px;
+  border-radius: 50%; background: var(--cherry-soft); color: var(--cherry);
+}
+.pin-mark svg { width: 20px; height: 20px; }
+.pin-wordmark { font-family: var(--font-display); font-style: italic; font-size: 22px; letter-spacing: -0.02em; color: var(--muted); }
+.pin-wordmark b { color: var(--cherry); font-weight: 400; }
+
+.pin-copy { min-height: 128px; margin-top: 18px; }
+.pin-copy h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 8vw, 38px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance; }
+.pin-copy h1 em { font-style: italic; color: var(--cherry); }
+.pin-copy p { margin: 10px auto 0; max-width: 30ch; font-size: 14px; line-height: 1.45; color: var(--muted); }
+
+.pin-dots { display: flex; gap: 18px; margin: 8px 0 6px; }
+.pin-dot { position: relative; display: block; width: 14px; height: 14px; border: 1.6px solid var(--ink-2); border-radius: 50%; transition: border-color 0.3s; }
+.pin-dot-fill { position: absolute; inset: -1.6px; border-radius: 50%; background: var(--ink); transition: background 0.3s; }
+.pin-dots.ok .pin-dot { border-color: var(--pos); }
+.pin-dots.ok .pin-dot-fill { background: var(--pos); }
+
+.pin-error { min-height: 40px; margin: 6px 0 4px; font-size: 13.5px; line-height: 1.4; color: var(--cherry); }
+
+.pin-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 14px 22px; justify-content: center; }
+.pin-pad[aria-disabled="true"] { opacity: 0.55; }
+.pin-key {
+  display: grid; place-items: center; width: 72px; height: 72px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--card); color: var(--ink);
+  font-family: var(--font-display); font-size: 30px; line-height: 1;
+  box-shadow: 0 1px 0 rgba(26, 20, 17, 0.04);
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+.pin-key:hover:not(:disabled) { border-color: var(--line-strong); }
+.pin-key:active:not(:disabled) { background: var(--paper-3); }
+.pin-key:disabled { cursor: default; }
+.pin-key.back { border-color: transparent; background: none; box-shadow: none; color: var(--muted); }
+.pin-key.back svg { width: 24px; height: 24px; }
+.pin-key:focus-visible { outline: 2px solid var(--cherry); outline-offset: 3px; }
+
+.pin-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; margin-top: 22px; }
+.pin-foot form { display: contents; }
+.pin-link { padding: 8px 4px; border: 0; background: none; font-size: 13.5px; color: var(--muted); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+.pin-link:hover { color: var(--ink); }
+
+@media (max-height: 640px) {
+  .pin-copy { min-height: 0; margin-top: 10px; }
+  .pin-copy p { display: none; }
+  .pin-pad { grid-template-columns: repeat(3, 62px); gap: 10px 18px; }
+  .pin-key { width: 62px; height: 62px; font-size: 26px; }
+}
+
+.lock-btn .theme-toggle-icon svg { width: 15px; height: 15px; }
+.pin-forgot { overflow: hidden; width: 100%; }
+.pin-forgot-in { display: grid; gap: 12px; margin-top: 18px; padding: 16px; border-radius: var(--r-md); background: var(--paper-2); font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.pin-forgot-in p { margin: 0; }
+.pin-forgot-in div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+.pin-forgot-in .btn { min-height: 40px; padding: 0 18px; font-size: 14px; }
