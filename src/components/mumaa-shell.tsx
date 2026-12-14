@@ -1,17 +1,19 @@
 "use client";
 
 import { motion, useMotionValueEvent, useScroll } from "motion/react";
-import { BookOpen, ChartCandlestick, HandHeart, Hourglass, House, Images, Lightbulb } from "lucide-react";
+import { BookOpen, ChartCandlestick, Goal, HandHeart, Hourglass, House, Images, Lightbulb } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ToastProvider } from "./toast";
 import { ThemeToggle } from "./theme-toggle";
+import { AppInstall } from "./app-install";
 
 const navigation = [
   { label: "Home", href: "/home", icon: House },
   { label: "Memories", href: "/memories", icon: Images },
   { label: "Diary", href: "/diary", icon: BookOpen },
+  { label: "Goals", href: "/goals", icon: Goal },
   { label: "Prayers", href: "/prayers", icon: HandHeart },
   { label: "Ideas", href: "/ideas", icon: Lightbulb },
   { label: "Capsules", href: "/time-capsules", icon: Hourglass },
@@ -58,6 +60,7 @@ export function MummaaShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="app-header-actions">
+            <AppInstall />
             <ThemeToggle />
             <form action="/api/auth/logout" method="post">
               <button className="btn btn-ghost leave-btn" type="submit">Leave</button>

@@ -23,9 +23,14 @@ const mono = Geist_Mono({
 export const metadata: Metadata = {
   title: "MUMAA · Anna & Joshua",
   description: "A private world for two.",
+  applicationName: "mumaa",
+  // Opened from the home screen, it runs full screen like an app (src/app/manifest.ts for Android).
+  appleWebApp: { capable: true, title: "mumaa", statusBarStyle: "default" },
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
+  viewportFit: "cover",
   // The browser bar matches the page in either theme.
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f5efe6" },

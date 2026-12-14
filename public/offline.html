@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>mumaa · offline</title>
+  <style>
+    :root { color-scheme: light dark; --paper: #f5efe6; --ink: #1a1411; --muted: #7a6d62; --cherry: #b4302a; }
+    @media (prefers-color-scheme: dark) { :root { --paper: #16110f; --ink: #f2eadf; --muted: #a49584; --cherry: #d4544a; } }
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; padding: 24px; box-sizing: border-box; background: var(--paper); color: var(--ink);
+      font-family: system-ui, sans-serif; text-align: center; }
+    h1 { margin: 0 0 8px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-weight: 400; font-size: 44px; letter-spacing: -0.02em; }
+    h1 b { color: var(--cherry); font-weight: 400; }
+    p { margin: 0 auto 24px; max-width: 30ch; color: var(--muted); line-height: 1.5; }
+    button { min-height: 46px; padding: 0 22px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>mumaa<b>.</b></h1>
+    <p>No connection right now. Everything is safe; it will all be here when you're back online.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </main>
+</body>
+</html>
